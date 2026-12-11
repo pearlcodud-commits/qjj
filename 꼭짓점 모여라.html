@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>꼭짓점 모여라</title>
+<meta name="claude:search" content="교실 프로젝터로 띄우는 다각형 몸게임 진행 화면. 학생들이 걷다가 화면에 뜬 다각형 문제의 꼭짓점 수만큼 모여 손을 잡고 그 도형을 만든다. 인원이 틀린 모둠과 남은 학생은 탈락해 심판이 되고, 마지막까지 살아남은 학생이 우승한다. 카운트다운, 정답 도형 그림, 생존 인원 계산기가 있다.">
+<style>
+/* VOICE: 교실 체육 시간처럼 크고 또렷하게, 신호등 같은 강한 색
+   IDEA: 운동장 호루라기 + 경기 전광판
+   PICTURE: 정답 도형의 꼭짓점마다 사람 점이 서 있는 커다란 그림
+   COLOUR/TYPE: 진한 남색 바탕, 노랑(신호), 코랄(탈락), 민트(생존) / Black Han Sans + Gothic A1
+   LAYOUT: 한 화면 한 메시지, 뒤에서도 읽히는 큰 글씨 */
+@import url('https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@500;800&display=swap');
+:root{color-scheme:dark;--bg:#14183a;--ink:#fff;--y:#ffd43b;--r:#ff6b6b;--g:#3ee0a8;--p:#232a5c}
+*{box-sizing:border-box;min-width:0;margin:0}
+body{background:var(--bg);color:var(--ink);font:18px/1.5 "Gothic A1",sans-serif;min-height:100vh;overflow-x:clip}
+h1,h2,.big{font-family:"Black Han Sans",sans-serif;font-weight:400;line-height:1.05}
+button{font:800 20px "Gothic A1",sans-serif;border:0;border-radius:14px;padding:14px 26px;cursor:pointer;min-height:52px;color:#14183a;background:var(--y)}
+button.g{background:var(--p);color:#fff}button:focus-visible{outline:4px solid #fff}
+.scr{display:none;min-height:100vh;padding:clamp(56px,4vw,60px) clamp(16px,3vw,40px) 20px;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center}
+.on{display:flex}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#home h1{font-size:clamp(52px,10vw,120px);color:var(--y)}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;max-width:1100px;width:100%;text-align:left}
+.rules div{background:var(--p);border-radius:16px;padding:12px 16px;font-size:17px}
+.rules b{display:block;font-family:"Black Han Sans";font-size:26px;font-weight:400;color:var(--y);margin-bottom:4px}
+.set{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:center;background:#0e1130;padding:14px 18px;border-radius:16px}
+.set label{font-weight:800}.set select,.set input{font:800 20px "Gothic A1";padding:8px 10px;border-radius:10px;border:0;min-height:46px;width:90px}
+</style>
+<section id="home" class="scr on">
+ <h1>꼭짓점 모여라!</h1>
+ <p style="font-size:22px">다각형 몸게임 · 마지막까지 살아남는 <b style="color:var(--y)">다각형 마스터</b>는 누구?</p>
+ <div class="rules">
+  <div><b>① 걷기</b>삐-삐 소리가 나는 동안 교실을 천천히 <u>걸어요</u>. 뛰면 바로 탈락!</div>
+  <div><b>② 문제 등장</b>소리가 멈추고 화면에 다각형 문제가 떠요. 답이 되는 도형의 <u>꼭짓점 수</u>를 계산해요.</div>
+  <div><b>③ 모여서 도형 만들기</b>꼭짓점 수만큼 모여 손을 잡고 원 모양으로 서요. 한 사람이 꼭짓점 하나예요. 시간 안에 완성!</div>
+  <div><b>④ 판정</b>인원이 틀린 모둠, 모둠을 못 만든 사람은 탈락 → <u>심판</u>이 되어 다음 판정을 도와요.</div>
+  <div><b>★ 정다각형 라운드</b>별 문제가 뜨면 손을 쭉 펴서 <u>모든 변(사람 사이 간격)을 똑같이</u>! 찌그러진 모둠은 탈락.</div>
+  <div><b>🏆 우승</b>남은 인원이 우승 인원 이하가 되면 끝! 살아남은 사람이 다각형 마스터.</div>
+ </div>
+ <div class="set">
+  <label>참가 인원 <input id="nP" type="number" value="23" min="4" max="40"></label>
+  <label>우승 인원 <input id="nW" type="number" value="3" min="1" max="10"></label>
+  <label>모이는 시간 <select id="nT"><option>7</option><option selected>10</option><option>15</option></select>초</label>
+  <label>난이도 <select id="nD"><option value="1">기본</option><option value="2" selected>섞어서</option><option value="3">도전</option></select></label>
+ </div>
+ <button id="go" style="font-size:26px;padding:18px 44px">게임 시작 ▶</button>
+</section>
+<style>
+.hud{position:fixed;top:14px;left:0;right:0;display:none;justify-content:space-between;padding:0 20px;font-weight:800;font-size:20px;pointer-events:none}
+.hud span{background:#0e1130;padding:8px 16px;border-radius:30px}
+#walk .big{font-size:clamp(70px,14vw,170px);color:var(--g)}
+.feet{font-size:70px;animation:step .5s infinite alternate}
+@keyframes step{to{transform:translateY(-14px)}}
+#ask .tag{font-size:22px;font-weight:800;background:var(--y);color:#14183a;border-radius:30px;padding:6px 20px}
+#ask .tag.star{background:#ff9cf0}
+#ask .q{font-family:"Black Han Sans";font-size:clamp(40px,6.4vw,84px);line-height:1.2;max-width:1200px;text-wrap:balance}
+#ask .cnt{font-family:"Black Han Sans";font-size:clamp(90px,16vw,200px);color:var(--y);line-height:1}
+#ask .cnt.hot{color:var(--r)}
+.fig{width:min(460px,80vw,52vh);aspect-ratio:1.15}#next{white-space:nowrap}
+#ans .big{font-size:clamp(46px,7vw,92px)}#ans .n{color:var(--y)}
+.calc{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center;background:#0e1130;border-radius:16px;padding:12px 18px;font-weight:800;font-size:22px}
+.calc button.g{width:60px;padding:10px 0;font-size:26px}
+.calc output{font-family:"Black Han Sans";font-size:44px;color:var(--r);min-width:60px}
+#end h1{font-size:clamp(60px,11vw,140px);color:var(--y)}
+</style>
+<div class="hud" id="hud"><span id="hR">1라운드</span><span id="hA">생존 23명</span></div>
+<section id="walk" class="scr"><div class="feet">👣 👣</div><div class="big">걸어요!</div><p style="font-size:26px">뛰지 말고, 친구와 부딪히지 않게 천천히 걸어요</p><button class="g" id="skip">바로 문제 내기</button></section>
+<section id="ask" class="scr"><div class="tag" id="aTag">문제</div><div class="q" id="aQ"></div><div class="cnt" id="aC">10</div><p style="font-size:24px">답이 되는 도형의 <b>꼭짓점 수</b>만큼 모여서 손잡고 그 도형을 만들어요!</p></section>
+<section id="ans" class="scr">
+ <div class="big">정답: <span class="n" id="nN"></span></div>
+ <svg class="fig" id="fig" viewBox="0 0 460 400"></svg>
+ <p id="nX" style="font-size:22px;max-width:900px"></p>
+ <div class="calc">탈락 인원 <button class="g" id="mn">−</button><output id="out">0</output><button class="g" id="pl">＋</button> <button id="next">다음 라운드 ▶</button></div>
+</section>
+<section id="end" class="scr"><div style="font-size:90px">🏆</div><h1>다각형 마스터!</h1><p style="font-size:28px" id="eT"></p><p style="font-size:20px;opacity:.8">심판으로 수고한 친구들에게도 박수 👏</p><button id="again">처음 화면으로</button></section>
+<script>
+{
+const $=i=>document.getElementById(i);
+const NM={3:'삼각형',4:'사각형',5:'오각형',6:'육각형',7:'칠각형',8:'팔각형'};
+// [문제, 꼭짓점 수, 난이도, 정다각형 라운드?, 풀이]
+const Q=[
+ ['삼각형',3,1,0,'삼각형은 꼭짓점이 3개'],['사각형',4,1,0,'사각형은 꼭짓점이 4개'],['오각형',5,1,0,'오각형은 꼭짓점이 5개'],['육각형',6,1,0,'육각형은 꼭짓점이 6개'],
+ ['변이 7개인 다각형',7,1,0,'변이 7개 → 칠각형 → 꼭짓점 7개'],['변이 8개인 다각형',8,1,0,'변이 8개 → 팔각형 → 꼭짓점 8개'],
+ ['꼭짓점이 3개인 다각형',3,1,0,'꼭짓점 3개 → 삼각형'],['선분으로만 둘러싸여 있고, 변의 수가 4개인 도형',4,1,0,'변 4개 → 사각형'],
+ ['★ 정삼각형',3,1,1,'변의 길이와 각의 크기가 모두 같은 삼각형'],['★ 정사각형',4,1,1,'변의 길이와 각의 크기가 모두 같은 사각형'],
+ ['육각형보다 변의 수가 2개 더 많은 다각형',8,2,0,'6 + 2 = 8 → 팔각형'],['오각형보다 꼭짓점이 1개 더 적은 다각형',4,2,0,'5 − 1 = 4 → 사각형'],
+ ['팔각형보다 변이 3개 더 적은 다각형',5,2,0,'8 − 3 = 5 → 오각형'],['칠각형보다 각이 1개 더 적은 다각형',6,2,0,'7 − 1 = 6 → 육각형'],
+ ['★ 축구공을 펼친 모양에서 찾을 수 있는, 검은색 정다각형',5,2,1,'축구공의 검은 조각은 정오각형'],['★ 축구공을 펼친 모양에서 찾을 수 있는, 흰색 정다각형',6,2,1,'축구공의 흰 조각은 정육각형'],
+ ['★ 한 각의 크기가 60°인 정다각형',3,2,1,'정삼각형은 세 각이 모두 60°'],['★ 한 각의 크기가 108°인 정다각형',5,3,1,'정오각형은 다섯 각이 모두 108°'],
+ ['★ 한 변이 5 cm, 모든 변의 길이의 합이 30 cm인 정다각형',6,3,1,'30 ÷ 5 = 6 → 정육각형'],['★ 한 변이 3 cm, 모든 변의 길이의 합이 12 cm인 정다각형',4,3,1,'12 ÷ 3 = 4 → 정사각형'],
+ ['★ 한 변이 4 cm, 모든 변의 길이의 합이 28 cm인 정다각형',7,3,1,'28 ÷ 4 = 7 → 정칠각형'],['★ 한 변이 2 cm, 모든 변의 길이의 합이 10 cm인 정다각형',5,3,1,'10 ÷ 2 = 5 → 정오각형'],
+ ['사각형과 삼각형의 꼭짓점 수를 더한 만큼의 꼭짓점을 가진 다각형',7,3,0,'4 + 3 = 7 → 칠각형'],['오각형보다 변이 3개 더 많은 다각형',8,3,0,'5 + 3 = 8 → 팔각형']];
+let S={alive:23,win:3,t:10,d:2,round:0,used:[],out:0,timer:null};
+let AC=null;function ac(){try{if(!AC)AC=new AudioContext();if(AC.state==='suspended')AC.resume()}catch(e){}return AC}
+function beep(f,d,v,type){const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain(),t=a.currentTime;o.type=type||'square';o.frequency.value=f;g.gain.setValueAtTime(v||.08,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d)}
+function whistle(){beep(2300,.25,.1,'sine');setTimeout(()=>beep(2300,.5,.1,'sine'),280)}
+function show(id){document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));$('hud').style.display=id==='home'||id==='end'?'none':'flex'}
+function hud(){$('hR').textContent=S.round+'라운드';$('hA').textContent='생존 '+S.alive+'명'}
+function stop(){clearInterval(S.timer);clearTimeout(S.to)}
+function walk(){stop();S.round++;hud();show('walk');let k=0;S.timer=setInterval(()=>beep(k++%2?520:660,.08,.06),500);S.to=setTimeout(ask,(5+Math.random()*5)*1000)}
+function pickQ(){const max=Math.max(3,Math.min(8,S.alive-1));let pool=Q.filter((q,i)=>q[1]<=max&&!S.used.includes(i)&&(S.d===2?true:S.d===1?q[2]===1:q[2]>=2));
+ if(!pool.length){S.used=[];pool=Q.filter(q=>q[1]<=max)}const q=pool[Math.random()*pool.length|0];S.used.push(Q.indexOf(q));return q}
+function ask(){stop();whistle();const q=pickQ();S.q=q;show('ask');$('aTag').textContent=q[3]?'★ 정다각형 라운드 – 간격을 똑같이!':'문제';$('aTag').className='tag'+(q[3]?' star':'');$('aQ').textContent=q[0].replace('★ ','');
+ let c=S.t;$('aC').textContent=c;$('aC').className='cnt';S.timer=setInterval(()=>{c--;$('aC').textContent=c;$('aC').classList.toggle('hot',c<=3);if(c>0)beep(c<=3?880:440,.12,.07);if(c<=0){beep(220,.7,.12,'sawtooth');answer()}},1000)}
+function answer(){stop();const q=S.q,n=q[1];show('ans');$('nN').textContent=(q[3]?'정':'')+NM[n]+' → '+n+'명!';$('nX').textContent=q[4]+(q[3]?' · 사람 사이 간격이 모두 같아야 통과!':' · 인원이 '+n+'명이 아닌 모둠은 탈락');
+ S.out=0;$('out').textContent=0;draw(n,q[3])}
+function draw(n,reg){let s='';const cx=230,cy=195,r=150,P=[];for(let i=0;i<n;i++){const a=-Math.PI/2+i*2*Math.PI/n;P.push([cx+r*Math.cos(a),cy+r*Math.sin(a)])}
+ s+='<polygon points="'+P.map(p=>p.join(',')).join(' ')+'" fill="'+(reg?'#ff9cf033':'#ffd43b26')+'" stroke="'+(reg?'#ff9cf0':'#ffd43b')+'" stroke-width="7" stroke-linejoin="round"/>';
+ P.forEach((p,i)=>{s+='<circle cx="'+p[0]+'" cy="'+(p[1]-16)+'" r="17" fill="#3ee0a8"/><rect x="'+(p[0]-15)+'" y="'+p[1]+'" width="30" height="34" rx="12" fill="#3ee0a8"/><text x="'+p[0]+'" y="'+(p[1]-10)+'" text-anchor="middle" font-size="18" font-weight="800" fill="#14183a">'+(i+1)+'</text>'});
+ $('fig').innerHTML=s}
+$('mn').onclick=()=>{S.out=Math.max(0,S.out-1);$('out').textContent=S.out};
+$('pl').onclick=()=>{S.out=Math.min(S.alive,S.out+1);$('out').textContent=S.out};
+$('next').onclick=()=>{S.alive-=S.out;hud();if(S.alive<=S.win){show('end');$('eT').textContent='최후의 '+S.alive+'명, 축하해요! ('+S.round+'라운드 생존)';[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.3,.09,'triangle'),i*140))}else walk()};
+$('skip').onclick=ask;
+$('go').onclick=()=>{ac();S.alive=Math.max(4,+$('nP').value||23);S.win=Math.max(1,+$('nW').value||3);S.t=+$('nT').value;S.d=+$('nD').value;S.round=0;S.used=[];walk()};
+$('again').onclick=()=>{stop();show('home')};
+addEventListener('keydown',e=>{if(e.code==='Space'&&$('ans').classList.contains('on')){e.preventDefault();$('next').click()}});
+}
+</script></body></html>
